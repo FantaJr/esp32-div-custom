@@ -63,8 +63,9 @@ void setupWifiScanner() {
   tft.print("Initializing WiFi...");
 
   WiFi.mode(WIFI_STA);
-  WiFi.disconnect(true, true); // Ensure radio is completely clean
-  delay(500);                  // Give the radio time to initialize
+  WiFi.setTxPower(WIFI_POWER_19_5dBm); // ESP32 Wi-Fi gücünü maksimuma zorla
+  WiFi.disconnect(true, true);         // Ensure radio is completely clean
+  delay(500);                          // Give the radio time to initialize
   isScanning = false;
 }
 
@@ -256,6 +257,7 @@ void setupBeaconSpam() {
   esp_wifi_init(&cfg);
   esp_wifi_set_storage(WIFI_STORAGE_RAM);
   esp_wifi_set_mode(WIFI_MODE_AP);
+  esp_wifi_set_max_tx_power(78); // 78 * 0.25 = 19.5 dBm (Maksimum ESP32 gücü)
   esp_wifi_start();
   esp_wifi_set_promiscuous(true);
 

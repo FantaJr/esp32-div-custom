@@ -9,12 +9,8 @@
 
 extern Adafruit_ILI9341 tft;
 
-// Custom SPI Bus for NRF24 Modules
-#if CONFIG_IDF_TARGET_ESP32S3
-SPIClass nrfSpi(FSPI); // ESP32-S3 uses FSPI
-#else
-SPIClass nrfSpi(VSPI); // Standard ESP32 uses VSPI
-#endif
+// NRF Modülleri ayrı bir nesneye değil, direkt Ana SPI (SPI) havuzuna dahil
+// edilecek.
 
 // Instancing the 3 NRF24 objects
 RF24 radio1(NRF1_CE_PIN, NRF1_CSN_PIN);
@@ -57,21 +53,21 @@ void setupNrfModule() {
   tft.setCursor(10, 40);
   tft.print("Initializing Radios...");
 
-  // Initialize the SPI Bus
-  nrfSpi.begin(NRF_SCLK_PIN, NRF_MISO_PIN, NRF_MOSI_PIN);
+  // Ana haberleşme SPI (SPI_SCLK_PIN, vb) zaten main loop'ta ayarlandı
   delay(100);
 
-  bool r1 = radio1.begin(&nrfSpi);
+  // Directly begin radios using the main SPI pointer
+  bool r1 = radio1.begin(&SPI);
   if (r1)
     radio1.setPALevel(RF24_PA_MIN);
   delay(50);
 
-  bool r2 = radio2.begin(&nrfSpi);
+  bool r2 = radio2.begin(&SPI);
   if (r2)
     radio2.setPALevel(RF24_PA_MIN);
   delay(50);
 
-  bool r3 = radio3.begin(&nrfSpi);
+  bool r3 = radio3.begin(&SPI);
   if (r3)
     radio3.setPALevel(RF24_PA_MIN);
   delay(50);

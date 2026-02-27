@@ -2,6 +2,8 @@
 #include "IrModule.h"
 #include "NrfModule.h"
 #include "PinConfig.h"
+#include "SdExplorerModule.h"
+#include "StorageModule.h"
 #include "TouchUI.h"
 #include "WifiModule.h"
 #include <Adafruit_GFX.h>
@@ -18,7 +20,7 @@ bool isInSubMenu = false;
 const int totalMenuOptions = 7;
 const char *menuOptions[] = {"1. WiFi Network Scan",   "2. WiFi Beacon Spam",
                              "3. Bluetooth Broadcast", "4. NRF24 (2.4GHz) Ops",
-                             "5. IR Send/Receive",     "6. SD Card Logging",
+                             "5. IR Send/Receive",     "6. Internal Storage",
                              "7. Battery Status"};
 
 void drawMenu() {
@@ -62,8 +64,27 @@ void setup() {
   Serial.begin(115200);
   Serial.println("Starting ESP32-DIV-Custom...");
 
-  // Initialize main SPI (TFT and NRF24)
-  SPI.begin(TFT_SCLK_PIN, TFT_MISO_PIN, TFT_MOSI_PIN);
+  // Dim the screen backlight to ~50% (128 out of 255) to save power
+  // and prevent SD card brownouts during writes.
+  pinMode(TFT_LED_PIN, OUTPUT);
+  analogWrite(TFT_LED_PIN, 100); // 100/255 brightness
+
+  // Prevent SPI Bus Collisions: Pull all CS pins HIGH before initializing SPI
+  pinMode(TFT_CS_PIN, OUTPUT);
+  digitalWrite(TFT_CS_PIN, HIGH);
+  pinMode(NRF1_CSN_PIN, OUTPUT);
+  digitalWrite(NRF1_CSN_PIN, HIGH);
+  pinMode(NRF2_CSN_PIN, OUTPUT);
+  digitalWrite(NRF2_CSN_PIN, HIGH);
+  pinMode(NRF3_CSN_PIN, OUTPUT);
+  digitalWrite(NRF3_CSN_PIN, HIGH);
+  pinMode(TOUCH_CS_PIN, OUTPUT);
+  digitalWrite(TOUCH_CS_PIN, HIGH);
+
+  // Initialize main SPI (TFT, SD, NRF24)
+  SPI.begin(SPI_SCLK_PIN, SPI_MISO_PIN, SPI_MOSI_PIN);
+
+  setupStorage();
 
   // Initialize Display
   tft.begin();
@@ -91,6 +112,8 @@ void handleMenuSelection(int index) {
     setupNrfModule();
   } else if (index == 4) {
     setupIrModule();
+  } else if (index == 5) {
+    setupSdExplorer();
   } else {
     // Stub for unimplemented modules
     tft.fillScreen(ILI9341_BLACK);
@@ -129,14 +152,13 @@ void loop() {
     } else if (currentMenuIndex == 3) {
       runNrfModule(dir);
     } else if (currentMenuIndex == 4) {
-      runIrModule();
-
-      if (dir == TOUCH_UP) {
-        // Touch UP triggers IR Send
-        irSendTestSignal();
-        delay(300);
-      } else if (dir == TOUCH_DOWN) {
-        // Touch DOWN exits module
+      if (!runIrModule(dir)) {
+        isInSubMenu = false;
+        drawMenu();
+        delay(300); // debounce exit
+      }
+    } else if (currentMenuIndex == 5) {
+      if (!runSdExplorer(dir)) {
         isInSubMenu = false;
         drawMenu();
         delay(300); // debounce exit

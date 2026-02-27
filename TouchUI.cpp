@@ -30,24 +30,31 @@ TouchDirection readTouchDirection() {
     Serial.print(" Y=");
     Serial.println(y);
 
-    // If touching the Right Side (where the D-Pad is visually drawn)
-    if (x > 200) {
+    // If touching the Right Side of the screen (x > 180) - D-Pad area
+    if (x > 180) {
       if (y < 80)
         return TOUCH_UP;
-      if (y > 150)
+      if (y > 160)
         return TOUCH_DOWN;
-      return TOUCH_ENTER; // Between 80 and 150
+
+      // Middle Y region (80 to 160)
+      if (x > 260)
+        return TOUCH_RIGHT;
+      if (x < 220)
+        return TOUCH_LEFT;
+
+      return TOUCH_ENTER; // Center of the D-Pad
     }
 
-    // For the rest of the screen, allow intuitive Top/Bottom/Center taps
+    // For the left side of the screen (x <= 180), fallback intuitive taps
     if (y < 80)
       return TOUCH_UP;
     if (y > 160)
       return TOUCH_DOWN;
-    if (x < 100)
+    if (x < 60)
       return TOUCH_LEFT;
 
-    return TOUCH_ENTER; // Catch-all for middle
+    return TOUCH_ENTER; // Catch-all for middle-left
   }
   return TOUCH_NONE;
 }
